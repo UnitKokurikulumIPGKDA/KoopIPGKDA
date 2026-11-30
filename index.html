@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koperasi IPGKDA — Personal Shopper</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f8; color: #1f2933; line-height: 1.5; }
+  header { background: #0b5d4b; color: #fff; padding: 1rem 1.25rem; }
+  header h1 { font-size: 1.15rem; font-weight: 600; }
+  header .sub { font-size: .8rem; opacity: .85; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .toolbar input, .toolbar select { padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .9rem; background: #fff; }
+  .toolbar input { flex: 1 1 220px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .9rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .card img { width: 100%; height: 150px; object-fit: cover; background: #e2e8f0; }
+  .card .body { padding: .8rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+  .card h3 { font-size: .92rem; font-weight: 600; }
+  .card .cat { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: #0b5d4b; font-weight: 600; }
+  .card .price { font-weight: 700; color: #0b5d4b; }
+  .card .stock { font-size: .75rem; color: #64748b; }
+  .card button { margin-top: auto; padding: .5rem; border: none; border-radius: 8px; background: #0b5d4b; color: #fff; font-size: .82rem; cursor: pointer; }
+  .card button:disabled { background: #94a3b8; cursor: not-allowed; }
+  h2 { font-size: 1rem; margin: 1.5rem 0 .6rem; padding-bottom: .3rem; border-bottom: 2px solid #0b5d4b; }
+  .form-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
+  .form-box .full { grid-column: 1 / -1; }
+  .form-box label { font-size: .78rem; font-weight: 600; display: block; margin-bottom: .2rem; }
+  .form-box input, .form-box select { width: 100%; padding: .5rem .6rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .88rem; }
+  .form-box button { grid-column: 1 / -1; padding: .6rem; border: none; border-radius: 8px; background: #0b5d4b; color: #fff; font-weight: 600; cursor: pointer; }
+  .form-box button:disabled { background: #94a3b8; }
+  .shoppers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .7rem; }
+  .shopper { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: .7rem; font-size: .85rem; }
+  .shopper .name { font-weight: 600; }
+  .shopper .status { font-size: .75rem; margin-top: .2rem; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .dot.available { background: #16a34a; }
+  .dot.busy { background: #d97706; }
+  .dot.offline { background: #94a3b8; }
+  .shopper .load { font-size: .75rem; color: #64748b; margin-top: .3rem; }
+  .orders { display: flex; flex-direction: column; gap: .5rem; }
+  .order { background: #fff; border-left: 4px solid #0b5d4b; border-radius: 8px; padding: .6rem .8rem; font-size: .85rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
+  .order .tag { font-size: .72rem; padding: .15rem .5rem; border-radius: 999px; background: #e0f2ee; color: #0b5d4b; font-weight: 600; }
+  .order .tag.done { background: #dcfce7; color: #166534; }
+  .order .tag.progress { background: #fef3c7; color: #92400e; }
+  .order button { padding: .3rem .6rem; font-size: .75rem; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; }
+  .empty { color: #64748b; font-size: .85rem; font-style: italic; padding: .5rem 0; }
+  .toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: #1f2933; color: #fff; padding: .6rem 1rem; border-radius: 8px; font-size: .85rem; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Koperasi IPGKDA — Personal Shopper</h1>
+  <div class="sub">Demo · data dari Google Sheet · gambar dari Drive</div>
+</header>
+
+<div class="wrap">
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Cari barangan...">
+    <select id="filter">
+      <option value="">Semua kategori</option>
+      <option value="Buku">Buku</option>
+      <option value="Alat Tulis">Alat Tulis</option>
+      <option value="Makanan">Makanan</option>
+      <option value="Keperluan Harian">Keperluan Harian</option>
+      <option value="Cenderamata IPGKDA">Cenderamata IPGKDA</option>
+    </select>
+  </div>
+
+  <div id="products" class="grid"><div class="empty">Memuatkan produk...</div></div>
+
+  <h2>Tambah Produk Baharu</h2>
+  <form id="addForm" class="form-box">
+    <div class="full">
+      <label>Nama Produk</label>
+      <input name="nama" required>
+    </div>
+    <div>
+      <label>Kategori</label>
+      <select name="kategori" required>
+        <option value="">Pilih kategori</option>
+        <option value="Buku">Buku</option>
+        <option value="Alat Tulis">Alat Tulis</option>
+        <option value="Makanan">Makanan</option>
+        <option value="Keperluan Harian">Keperluan Harian</option>
+        <option value="Cenderamata IPGKDA">Cenderamata IPGKDA</option>
+      </select>
+    </div>
+    <div>
+      <label>Harga (RM)</label>
+      <input name="harga" type="number" step="0.01" min="0" required>
+    </div>
+    <div>
+      <label>Stok</label>
+      <input name="stok" type="number" min="0" required>
+    </div>
+    <div>
+      <label>Gambar</label>
+      <input name="gambar" type="file" accept="image/*">
+    </div>
+    <button type="submit" id="submitBtn">Tambah Produk</button>
+  </form>
+
+  <h2>Personal Shopper (10)</h2>
+  <div id="shoppers" class="shoppers"></div>
+
+  <h2>Pesanan Aktif</h2>
+  <div id="orders" class="orders"><div class="empty">Belum ada pesanan.</div></div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbwx00Z-TPQrCieDr07IYlYGUX3eV8oRWNTQ5UnnDCRwlrNUZ7STskUk-HRqCPYpWRlB/exec";
+const SECRET = "GANTI_DENGAN_SECRET_ANDA";
+
+const shopperNames = ["Ali", "Siti", "Ahmad", "Nurul", "Hafiz", "Aisyah", "Firdaus", "Zara", "Iman", "Daniel"];
+const shoppers = shopperNames.map((name, i) => ({
+  id: i + 1, name,
+  status: i % 4 === 3 ? "offline" : (i % 3 === 2 ? "busy" : "available"),
+  tasks: []
+}));
+
+let products = [], orders = [], orderCounter = 1, rrIndex = 0;
+
+async function loadProducts() {
+  const el = document.getElementById("products");
+  try {
+    const res = await fetch(`${API_URL}?token=${SECRET}`);
+    const data = await res.json();
+    if (data.error) {
+      el.innerHTML = `<div class="empty">Ralat: ${data.error}. Semak SECRET dalam kod.</div>`;
+      return;
+    }
+    products = (data.products || []).map(p => ({ ...p, harga: Number(p.harga), stok: Number(p.stok) }));
+    renderProducts();
+  } catch (err) {
+    el.innerHTML = `<div class="empty">Gagal memuatkan produk: ${err.message}</div>`;
+  }
+}
+
+function renderProducts() {
+  const el = document.getElementById("products");
+  const q = document.getElementById("search").value.toLowerCase();
+  const cat = document.getElementById("filter").value;
+  const list = products.filter(p => (!cat || p.kategori === cat) && (p.nama || "").toLowerCase().includes(q));
+  if (!list.length) { el.innerHTML = '<div class="empty">Tiada barangan sepadan.</div>'; return; }
+  el.innerHTML = list.map(p => `
+    <div class="card">
+      <img src="${p.pautan_gambar || ''}" alt="${p.nama}" loading="lazy" onerror="this.style.display='none'">
+      <div class="body">
+        <div class="cat">${p.kategori}</div>
+        <h3>${p.nama}</h3>
+        <div class="price">RM ${p.harga.toFixed(2)}</div>
+        <div class="stock">Stok: ${p.stok}</div>
+        <button data-id="${p.id}" ${p.stok === 0 ? "disabled" : ""}>${p.stok === 0 ? "Habis" : "Tempah"}</button>
+      </div>
+    </div>
+  `).join("");
+  el.querySelectorAll("button[data-id]").forEach(btn => btn.addEventListener("click", () => tempah(btn.dataset.id)));
+}
+
+document.getElementById("search").addEventListener("input", renderProducts);
+document.getElementById("filter").addEventListener("change", renderProducts);
+
+function tempah(productId) {
+  const product = products.find(p => p.id === productId);
+  if (!product || product.stok === 0) return;
+  let picked = null;
+  for (let i = 0; i < shoppers.length; i++) {
+    const s = shoppers[(rrIndex + i) % shoppers.length];
+    if (s.status === "available") { picked = s; rrIndex = (rrIndex + i + 1) % shoppers.length; break; }
+  }
+  if (!picked) { toast("Tiada personal shopper tersedia."); return; }
+  product.stok--;
+  const order = { id: orderCounter++, product: product.nama, price: product.harga, shopperId: picked.id, shopperName: picked.name, status: "Menunggu" };
+  orders.push(order);
+  picked.tasks.push(order.id);
+  if (picked.tasks.length >= 2) picked.status = "busy";
+  renderProducts(); renderShoppers(); renderOrders();
+  toast(`Pesanan #${order.id} diambil oleh ${picked.name}.`);
+}
+
+function renderShoppers() {
+  document.getElementById("shoppers").innerHTML = shoppers.map(s => {
+    const label = s.status === "available" ? "Tersedia" : s.status === "busy" ? "Sibuk" : "Offline";
+    return `<div class="shopper">
+      <div class="name">${s.name} <span style="color:#94a3b8;font-weight:400;">#${s.id}</span></div>
+      <div class="status"><span class="dot ${s.status}"></span>${label}</div>
+      <div class="load">Tugasan aktif: ${s.tasks.length}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderOrders() {
+  const el = document.getElementById("orders");
+  if (!orders.length) { el.innerHTML = '<div class="empty">Belum ada pesanan.</div>'; return; }
+  el.innerHTML = orders.map(o => {
+    const tagClass = o.status === "Dihantar" ? "done" : o.status === "Dalam perjalanan" ? "progress" : "";
+    return `<div class="order">
+      <strong>#${o.id}</strong><span>${o.product}</span><span>RM ${o.price.toFixed(2)}</span>
+      <span>→ ${o.shopperName}</span><span class="tag ${tagClass}">${o.status}</span>
+      ${o.status !== "Dihantar" ? `<button data-adv="${o.id}">Kemas kini status</button>` : ""}
+    </div>`;
+  }).join("");
+  el.querySelectorAll("button[data-adv]").forEach(btn => btn.addEventListener("click", () => advance(Number(btn.dataset.adv))));
+}
+
+function advance(orderId) {
+  const o = orders.find(x => x.id === orderId);
+  if (!o) return;
+  if (o.status === "Menunggu") o.status = "Dalam perjalanan";
+  else if (o.status === "Dalam perjalanan") {
+    o.status = "Dihantar";
+    const s = shoppers.find(x => x.id === o.shopperId);
+    if (s) { s.tasks = s.tasks.filter(t => t !== o.id); if (s.tasks.length < 2 && s.status === "busy") s.status = "available"; }
+  }
+  renderShoppers(); renderOrders();
+}
+
+document.getElementById("addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true; btn.textContent = "Menghantar...";
+  const form = e.target;
+  const file = form.gambar.files[0];
+  let imagePayload = null;
+  try {
+    if (file && file.size > 0) {
+      const base64 = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => resolve(ev.target.result.split(",")[1]);
+        reader.readAsDataURL(file);
+      });
+      imagePayload = { base64, mimeType: file.type, filename: file.name };
+    }
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        token: SECRET, nama: form.nama.value, kategori: form.kategori.value,
+        harga: form.harga.value, stok: form.stok.value, image: imagePayload
+      })
+    });
+    const result = await res.json();
+    if (result.success) { toast("Produk berjaya ditambah!"); form.reset(); await loadProducts(); }
+    else toast("Gagal: " + (result.error || "Ralat"));
+  } catch (err) { toast("Ralat rangkaian: " + err.message); }
+  finally { btn.disabled = false; btn.textContent = "Tambah Produk"; }
+});
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+renderShoppers(); renderOrders(); loadProducts();
+</script>
+</body>
+</html>
